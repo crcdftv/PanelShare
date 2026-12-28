@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PanelShare</string>
+    <string name="home_subtitle">Espelhamento de tela ponto a ponto na rede local</string>
+    <string name="btn_transmit">TRANSMITIR</string>
+    <string name="btn_receive">RECEBER</string>
+    <string name="btn_connect">CONECTAR</string>
+    <string name="btn_stop">ENCERRAR</string>
+    <string name="btn_back">VOLTAR</string>
+    <string name="btn_exit">SAIR</string>
+    <string name="title_transmitter">TRANSMISSOR</string>
+    <string name="transmitter_hint">Informe o IP do painel receptor e toque em CONECTAR</string>
+    <string name="ip_hint">192.168.0.100 ou 192.168.0.100:5556</string>
+    <string name="port_label">Porta padrão: 5555 (TCP) — informe IP:porta para usar outra</string>
+    <string name="status_idle">Pronto para iniciar a transmissão</string>
+    <string name="status_connecting">Conectando em %1$s…</string>
+    <string name="status_connected">Socket TCP conectado</string>
+    <string name="status_streaming">Transmitindo imagem H.264</string>
+    <string name="status_error">Erro: %1$s</string>
+    <string name="status_stopped">Transmissão encerrada</string>
+    <string name="status_invalid_ip">IP inválido. Use 192.168.0.100 ou 192.168.0.100:5556</string>
+    <string name="status_permission_denied">Permissão de captura de tela negada</string>
+    <string name="status_permission_error">Erro de permissão: %1$s</string>
+    <string name="status_invalid_start">Parâmetros de transmissão inválidos</string>
+    <string name="status_retry">Tentativa %1$d/%2$d — conectando…</string>
+    <string name="status_reconnecting">Conexão caiu — reconectando (%1$d/%2$d)…</string>
+    <string name="status_reconnected">Reconectado — retomando a transmissão</string>
+    <string name="status_encoder_stall">Encoder sem produzir quadros — verifique a tela</string>
+    <string name="status_connect_failed">Não foi possível conectar em %1$s:%2$d (%3$s)</string>
+    <string name="status_encoder_error">Encoder H.264 indisponível: %1$s</string>
+    <string name="notification_channel_name">Transmissão de tela</string>
+    <string name="notification_text">Transmitindo tela para o receptor</string>
+    <string name="notification_connecting">Conectando ao receptor…</string>
+    <string name="notification_connected">Conectado — iniciando captura</string>
+    <string name="notification_error">Falha: %1$s</string>
+    <string name="receiver_ip_label">IP deste painel (informe no transmissor)</string>
+    <string name="receiver_no_ip">sem IP</string>
+    <string name="receiver_waiting_default">Aguardando transmissão</string>
+    <string name="receiver_waiting">Aguardando conexão na porta %1$d</string>
+    <string name="receiver_port_fallback">Porta %1$d em uso — usando %2$d. Aguardando conexão.</string>
+    <string name="receiver_no_port">Nenhuma porta TCP livre (%1$s)</string>
+    <string name="receiver_connected">Conectado — %1$d x %2$d</string>
+    <string name="receiver_streaming">Reproduzindo — %1$d x %2$d</string>
+    <string name="receiver_disconnected">Transmissor desconectado</string>
+    <string name="receiver_silence">Sem sinal do transmissor — aguardando dados…</string>
+    <string name="receiver_reconnect_ok">Transmissor reconectado — %1$d x %2$d</string>
+    <string name="receiver_server_error">Servidor encerrado: %1$s</string>
+    <string name="receiver_invalid_stream">Fluxo recebido inválido</string>
+    <string name="receiver_decoder_error">Erro no decodificador: %1$s</string>
+    <string name="receiver_other_ips">Outros endereços: %1$s</string>
+    <string name="label_quality">Qualidade da transmissão</string>
+    <string name="label_peer_ip">Endereço do receptor (IP ou IP:porta)</string>
+    <string name="label_peers">Receptores disponíveis na rede</string>
+    <string name="peer_hint">Toque em um receptor para preencher o endereço automaticamente</string>
+    <string name="peer_none">Nenhum receptor encontrado — verifique se está na mesma rede ou use o endereço manual</string>
+    <string name="peer_row">%1$s:%2$d — %3$s</string>
+    <string name="peer_selected">Receptor selecionado: %1$s:%2$d</string>
+    <string name="peer_selected_target">Destino selecionado: %1$s</string>
+    <string name="label_recent">Últimos destinos</string>
+    <string name="update_check_now">Verificar atualizações</string>
+    <string name="update_checking">Verificando atualizações…</string>
+    <string name="update_none">Você está com a versão mais recente (%1$s)</string>
+    <string name="update_failed">Não foi possível verificar atualizações</string>
+    <string name="update_title">Nova versão disponível</string>
+    <string name="update_message">O PanelShare %1$s está disponível. Você tem a versão %2$s.</string>
+    <string name="update_btn">ATUALIZAR</string>
+    <string name="update_later">AGORA NÃO</string>
+    <string name="update_downloading">Baixando atualização %1$s…</string>
+    <string name="update_download_failed">Falha ao baixar a atualização: %1$s</string>
+    <string name="update_permission_needed">Permita a instalação de apps desconhecidos para atualizar</string>
+    <string name="update_install_hint">Conclua a atualização no instalador do sistema</string>
+    <string-array name="quality_options">
+        <item>Alta — até 4K (melhor qualidade)</item>
+        <item>Média — até 1080p</item>
+        <item>Baixa — até 720p</item>
+    </string-array>
+</resources>

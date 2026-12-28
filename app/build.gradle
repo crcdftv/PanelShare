@@ -1,0 +1,74 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// Versão parametrizada para o CI: -PversionName=1.2.0 -PversionCode=12000.
+// Sem a propriedade, usa o valor padrão abaixo.
+def cfgVersionName = (project.findProperty("versionName") ?: "1.1.0").toString()
+def cfgVersionCode = (project.findProperty("versionCode") ?: 10100) as int
+
+// Keystore de release: lida de keystore.properties (local, gitignorado).
+// O CI grava o mesmo arquivo a partir dos secrets. Sem ele, o release cai
+// para a assinatura de debug, permitindo build local sem segredo.
+def ksProps = new Properties()
+def ksFile = rootProject.file("keystore.properties")
+if (ksFile.exists()) {
+    ksFile.withInputStream { ksProps.load(it) }
+}
+def ksPath = ksProps.getProperty("storeFile")
+def ksAlias = ksProps.getProperty("keyAlias")
+def hasReleaseKeystore = ksPath != null && new File(ksPath).exists()
+
+android {
+    namespace 'com.panelshare'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.panelshare"
+        minSdk 26
+        targetSdk 34
+        versionCode cfgVersionCode
+        versionName cfgVersionName
+    }
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            release {
+                storeFile file(ksPath)
+                storePassword ksProps.getProperty("storePassword")
+                keyAlias ksAlias
+                keyPassword ksProps.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+}
