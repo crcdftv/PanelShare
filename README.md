@@ -54,7 +54,7 @@ A versão é parametrizada (usada pelo CI):
 ./gradlew assembleRelease -PversionName=1.2.0 -PversionCode=10200
 ```
 
-Sem as propriedades, valem os padrões de `app/build.gradle` (`1.2.0` / `10200`).
+Sem as propriedades, valem os padrões de `app/build.gradle` (`1.2.1` / `10201`).
 `versionCode` segue o padrão `major*10000 + minor*100 + patch`, sempre crescente.
 
 Se o `gradle-wrapper.jar` não estiver presente, gere o wrapper com o Gradle instalado na máquina:
@@ -292,7 +292,7 @@ adb shell stop adbd && adb shell start adbd
 adb logcat -s PanelShareTx PanelShareRx
 ```
 
-Sequência esperada no transmissor: `session … start` → `connected IP:porta` → `header written WxH` → `first frame sent`. No receptor: `listening on port 5555` → `accepted IP:porta` → `header WxH` → `decoder configured WxH`. Qualquer lacuna nessa cadeia aponta o lado exato da falha.
+Sequência esperada no transmissor: `session … start` → `connected IP:porta` → `header written WxH` → `first frame sent`. No receptor: `listening on port 5555` → `accepted IP:porta` → `header WxH` → `decoder configured WxH`. Qualquer lacuna nessa cadeia aponta o lado exato da falha. Se aparecer `Falha ao preparar a conexao aceita`, o erro foi no setup posterior ao `accept()` — a conexão é atendida mesmo assim, mas convém reportar o texto completo do erro.
 
 **Imagem verde, congelada ou sem vídeo no receptor** — normalmente indica SPS/PPS não recebidos. Confirme que a permissão de captura foi concedida e que a notificação do foreground service aparece no transmissor.
 

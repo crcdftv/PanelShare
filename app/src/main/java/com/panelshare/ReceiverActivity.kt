@@ -256,35 +256,44 @@ class ReceiverActivity : Activity() {
                         TAG,
                         "accepted ${client.inetAddress?.hostAddress ?: "?"}:${client.port}"
                     )
-                    // Nova conexao assumindo o lugar da anterior: fecha a antiga
-                    // (derruba o read em curso) e atende a nova numa thread propria,
-                    // para o accept() nunca ficar preso esperando uma conexao morta.
-                    val previous: Socket?
-                    synchronized(clientLock) {
-                        previous = clientSocket
-                        clientSocket = client
-                        connected = true
-                        lastActivityAt = System.currentTimeMillis()
-                        silenceWarned = false
-                    }
-                    if (previous != null) {
-                        try {
-                            previous.close()
-                        } catch (e: Exception) {
-                            Log.w(TAG, "Falha ao fechar conexao anterior: ${e.ignoreIo()}")
+                    try {
+                        // Nova conexao assumindo o lugar da anterior: fecha a antiga
+                        // (derruba o read em curso) e atende a nova numa thread propria,
+                        // para o accept() nunca ficar preso esperando uma conexao morta.
+                        val previous: Socket?
+                        synchronized(clientLock) {
+                            previous = clientSocket
+                            clientSocket = client
+                            connected = true
+                            lastActivityAt = System.currentTimeMillis()
+                            silenceWarned = false
                         }
-                    }
-                    frameQueue.clear()
-                    // O decoder roda noutra thread: avisa para descartar o estado
-                    // da sessao anterior antes de enfileirar quadros da nova.
-                    sessionGeneration++
-                    showOverlayTemporarily()
-                    // Sem este status, "aceitou mas nao veio header" ficava
-                    // indistinguivel de "nao aceitou nada".
-                    updateStatus(getString(R.string.receiver_connecting))
-                    Thread({ handleClient(client) }, "PanelShare-Client").apply {
-                        isDaemon = true
-                        start()
+                        if (previous != null) {
+                            try {
+                                previous.close()
+                            } catch (e: Exception) {
+                                Log.w(TAG, "Falha ao fechar conexao anterior: ${e.ignoreIo()}")
+                            }
+                        }
+                        frameQueue.clear()
+                        // O decoder roda noutra thread: avisa para descartar o estado
+                        // da sessao anterior antes de enfileirar quadros da nova.
+                        sessionGeneration++
+                        showOverlayTemporarily()
+                        // Sem este status, "aceitou mas nao veio header" ficava
+                        // indistinguivel de "nao aceitou nada".
+                        updateStatus(getString(R.string.receiver_connecting))
+                    } catch (e: Exception) {
+                        // Um erro no setup NUNCA pode derrubar o accept() nem deixar
+                        // o socket aceito sem dono: sem o handleClient, o transmissor
+                        // completava o handshake e mandava quadro para um socket que
+                        // ninguem lia — ele via "conectado" e o receptor ficava mudo.
+                        Log.e(TAG, "Falha ao preparar a conexao aceita: ${e.ignoreIo()}")
+                    } finally {
+                        Thread({ handleClient(client) }, "PanelShare-Client").apply {
+                            isDaemon = true
+                            start()
+                        }
                     }
                 }
                 return
@@ -615,9 +624,15 @@ class ReceiverActivity : Activity() {
     }
 
     private fun showOverlayTemporarily() {
-        mainHandler.removeCallbacks(hideOverlayRunnable)
-        overlayPanel.visibility = View.VISIBLE
-        mainHandler.postDelayed(hideOverlayRunnable, OVERLAY_HIDE_DELAY_MS)
+        // Precisa rodar na UI thread: setVisibility(GONE -> VISIBLE) dispara
+        // requestLayout(), que lanca CalledFromWrongThreadException chamado de
+        // thread de rede. Isso derrubava o servidor na reconexao (o overlay ja
+        // teria sumido aos 6s) e deixava o socket aceito sem dono.
+        mainHandler.post {
+            mainHandler.removeCallbacks(hideOverlayRunnable)
+            overlayPanel.visibility = View.VISIBLE
+            mainHandler.postDelayed(hideOverlayRunnable, OVERLAY_HIDE_DELAY_MS)
+        }
     }
 
     private fun applyFullscreen() {
