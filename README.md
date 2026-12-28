@@ -54,7 +54,7 @@ A versão é parametrizada (usada pelo CI):
 ./gradlew assembleRelease -PversionName=1.2.0 -PversionCode=10200
 ```
 
-Sem as propriedades, valem os padrões de `app/build.gradle` (`1.1.0` / `10100`).
+Sem as propriedades, valem os padrões de `app/build.gradle` (`1.2.0` / `10200`).
 `versionCode` segue o padrão `major*10000 + minor*100 + patch`, sempre crescente.
 
 Se o `gradle-wrapper.jar` não estiver presente, gere o wrapper com o Gradle instalado na máquina:

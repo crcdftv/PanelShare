@@ -3,10 +3,10 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
-// Versão parametrizada para o CI: -PversionName=1.2.0 -PversionCode=12000.
+// Versão parametrizada para o CI: -PversionName=1.2.0 -PversionCode=10200.
 // Sem a propriedade, usa o valor padrão abaixo.
-def cfgVersionName = (project.findProperty("versionName") ?: "1.1.0").toString()
-def cfgVersionCode = (project.findProperty("versionCode") ?: 10100) as int
+def cfgVersionName = (project.findProperty("versionName") ?: "1.2.0").toString()
+def cfgVersionCode = (project.findProperty("versionCode") ?: 10200) as int
 
 // Keystore de release: lida de keystore.properties (local, gitignorado).
 // O CI grava o mesmo arquivo a partir dos secrets. Sem ele, o release cai
