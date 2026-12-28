@@ -9,9 +9,7 @@
     <string name="btn_back">VOLTAR</string>
     <string name="btn_exit">SAIR</string>
     <string name="title_transmitter">TRANSMISSOR</string>
-    <string name="transmitter_hint">Informe o IP do painel receptor e toque em CONECTAR</string>
     <string name="ip_hint">192.168.0.100 ou 192.168.0.100:5556</string>
-    <string name="port_label">Porta padrão: 5555 (TCP) — informe IP:porta para usar outra</string>
     <string name="status_idle">Pronto para iniciar a transmissão</string>
     <string name="status_connecting">Conectando em %1$s…</string>
     <string name="status_connected">Socket TCP conectado</string>
@@ -37,6 +35,7 @@
     <string name="receiver_no_ip">sem IP</string>
     <string name="receiver_waiting_default">Aguardando transmissão</string>
     <string name="receiver_waiting">Aguardando conexão na porta %1$d</string>
+    <string name="receiver_connecting">Conectando ao transmissor…</string>
     <string name="receiver_port_fallback">Porta %1$d em uso — usando %2$d. Aguardando conexão.</string>
     <string name="receiver_no_port">Nenhuma porta TCP livre (%1$s)</string>
     <string name="receiver_connected">Conectado — %1$d x %2$d</string>
@@ -48,10 +47,10 @@
     <string name="receiver_invalid_stream">Fluxo recebido inválido</string>
     <string name="receiver_decoder_error">Erro no decodificador: %1$s</string>
     <string name="receiver_other_ips">Outros endereços: %1$s</string>
-    <string name="label_quality">Qualidade da transmissão</string>
-    <string name="label_peer_ip">Endereço do receptor (IP ou IP:porta)</string>
-    <string name="label_peers">Receptores disponíveis na rede</string>
-    <string name="peer_hint">Toque em um receptor para preencher o endereço automaticamente</string>
+    <string name="label_quality">Qualidade</string>
+    <string name="label_peer_ip">Endereço do receptor</string>
+    <string name="label_peers">Receptores disponíveis</string>
+    <string name="peer_hint">Toque para conectar</string>
     <string name="peer_none">Nenhum receptor encontrado — verifique se está na mesma rede ou use o endereço manual</string>
     <string name="peer_row">%1$s:%2$d — %3$s</string>
     <string name="peer_selected">Receptor selecionado: %1$s:%2$d</string>
@@ -70,8 +69,8 @@
     <string name="update_permission_needed">Permita a instalação de apps desconhecidos para atualizar</string>
     <string name="update_install_hint">Conclua a atualização no instalador do sistema</string>
     <string-array name="quality_options">
-        <item>Alta — até 4K (melhor qualidade)</item>
-        <item>Média — até 1080p</item>
-        <item>Baixa — até 720p</item>
+        <item>Alta — 4K</item>
+        <item>Média — 1080p</item>
+        <item>Baixa — 720p</item>
     </string-array>
 </resources>

@@ -76,6 +76,14 @@ class ReceiverActivity : Activity() {
     @Volatile
     private var surfaceGeneration = 0
 
+    /**
+     * Incrementado a cada nova conexao aceita. O decoder roda noutra thread e
+     * precisa descartar CSD/dimensoes da sessao anterior antes de processar os
+     * quadros da nova.
+     */
+    @Volatile
+    private var sessionGeneration = 0
+
     @Volatile
     private var connected = false
 
@@ -224,48 +232,80 @@ class ReceiverActivity : Activity() {
     }
 
     private fun runServer() {
-        try {
-            val server = bindServerSocket()
-            serverSocket = server
-            boundPort = server.localPort
-            updateIpDisplay()
-            PeerDiscovery.startAnnouncing(boundPort)
-            if (boundPort != StreamProtocol.DEFAULT_PORT) {
-                updateStatus(getString(R.string.receiver_port_fallback, StreamProtocol.DEFAULT_PORT, boundPort))
-            } else {
-                updateStatus(getString(R.string.receiver_waiting, boundPort))
-            }
-            while (running) {
-                val client = server.accept()
-                // Nova conexao assumindo o lugar da anterior: fecha a antiga
-                // (derruba o read em curso) e atende a nova numa thread propria,
-                // para o accept() nunca ficar preso esperando uma conexao morta.
-                val previous: Socket?
-                synchronized(clientLock) {
-                    previous = clientSocket
-                    clientSocket = client
-                    connected = true
-                    lastActivityAt = System.currentTimeMillis()
-                    silenceWarned = false
+        // Uma excecao no accept() nao pode matar o receptor para sempre: fecha,
+        // espera um pouco e religa o servidor. O loop so termina com running=false.
+        while (running) {
+            var server: ServerSocket? = null
+            try {
+                server = bindServerSocket()
+                serverSocket = server
+                boundPort = server.localPort
+                updateIpDisplay()
+                PeerDiscovery.startAnnouncing(boundPort)
+                if (boundPort != StreamProtocol.DEFAULT_PORT) {
+                    updateStatus(
+                        getString(R.string.receiver_port_fallback, StreamProtocol.DEFAULT_PORT, boundPort)
+                    )
+                } else {
+                    updateStatus(getString(R.string.receiver_waiting, boundPort))
                 }
-                if (previous != null) {
-                    try {
-                        previous.close()
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Falha ao fechar conexao anterior: ${e.ignoreIo()}")
+                Log.i(TAG, "listening on port $boundPort")
+                while (running) {
+                    val client = server.accept()
+                    Log.i(
+                        TAG,
+                        "accepted ${client.inetAddress?.hostAddress ?: "?"}:${client.port}"
+                    )
+                    // Nova conexao assumindo o lugar da anterior: fecha a antiga
+                    // (derruba o read em curso) e atende a nova numa thread propria,
+                    // para o accept() nunca ficar preso esperando uma conexao morta.
+                    val previous: Socket?
+                    synchronized(clientLock) {
+                        previous = clientSocket
+                        clientSocket = client
+                        connected = true
+                        lastActivityAt = System.currentTimeMillis()
+                        silenceWarned = false
+                    }
+                    if (previous != null) {
+                        try {
+                            previous.close()
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Falha ao fechar conexao anterior: ${e.ignoreIo()}")
+                        }
+                    }
+                    frameQueue.clear()
+                    // O decoder roda noutra thread: avisa para descartar o estado
+                    // da sessao anterior antes de enfileirar quadros da nova.
+                    sessionGeneration++
+                    showOverlayTemporarily()
+                    // Sem este status, "aceitou mas nao veio header" ficava
+                    // indistinguivel de "nao aceitou nada".
+                    updateStatus(getString(R.string.receiver_connecting))
+                    Thread({ handleClient(client) }, "PanelShare-Client").apply {
+                        isDaemon = true
+                        start()
                     }
                 }
-                frameQueue.clear()
-                showOverlayTemporarily()
-                Thread({ handleClient(client) }, "PanelShare-Client").apply {
-                    isDaemon = true
-                    start()
-                }
-            }
-        } catch (e: Exception) {
-            if (running) {
+                return
+            } catch (e: Exception) {
+                if (!running) return
                 Log.e(TAG, "Servidor encerrado: ${e.ignoreIo()}")
                 updateStatus(getString(R.string.receiver_server_error, e.ignoreIo()))
+            } finally {
+                try {
+                    server?.close()
+                } catch (ignored: Exception) {
+                }
+                serverSocket = null
+            }
+            // Religa o servidor depois de um breve intervalo: uma excecao
+            // transitoria no accept() nao pode deixar o receptor mudo.
+            try {
+                Thread.sleep(1000)
+            } catch (ie: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return
             }
         }
     }
@@ -311,6 +351,7 @@ class ReceiverActivity : Activity() {
             }
             currentWidth = info.width
             currentHeight = info.height
+            Log.i(TAG, "header ${info.width}x${info.height} de ${client.inetAddress?.hostAddress}")
             updateStatusIfCurrent(
                 client,
                 getString(R.string.receiver_connected, info.width, info.height)
@@ -370,10 +411,33 @@ class ReceiverActivity : Activity() {
         if (current) updateStatus(text)
     }
 
+    /**
+     * Roda no thread do decoder quando uma conexao nova assume o lugar da
+     * anterior. Sem isto, o decoder, o CSD e as dimensoes da sessao 1 sobravam
+     * para a sessao 2 e o primeiro quadro novo era descartado como corrompido.
+     *
+     * currentWidth/currentHeight nao sao zerados: o header da sessao nova os
+     * sobrescreve antes de qualquer quadro chegar, e zerar aqui criaria uma
+     * janela em que ensureDecoderConfigured() recusaria por dimensao invalida.
+     */
+    private fun resetSessionState() {
+        stopDecoder()
+        pendingCsd0 = null
+        pendingCsd1 = null
+        appliedCsd0 = null
+        appliedCsd1 = null
+        Log.i(TAG, "estado da sessao anterior descartado (gen=$sessionGeneration)")
+    }
+
     private fun runDecoder() {
         var decoderGeneration = -1
+        var lastSessionGeneration = 0
         try {
             while (running) {
+                if (sessionGeneration != lastSessionGeneration) {
+                    lastSessionGeneration = sessionGeneration
+                    resetSessionState()
+                }
                 val frame = frameQueue.poll(100)
                 if (decoderGeneration != surfaceGeneration) {
                     decoderGeneration = surfaceGeneration
@@ -463,6 +527,7 @@ class ReceiverActivity : Activity() {
             decoder = codec
             appliedCsd0 = csd0
             appliedCsd1 = csd1
+            Log.i(TAG, "decoder configured ${width}x${height}")
             updateStatus(getString(R.string.receiver_streaming, width, height))
         } catch (e: Exception) {
             Log.e(TAG, "Falha ao configurar decoder: ${e.ignoreIo()}")

@@ -237,6 +237,7 @@ class TransmitterService : Service() {
     ) {
         val targetLabel = "$host:$port"
         try {
+            Log.i(TAG, "session $session start -> $targetLabel")
             publishStatus(StreamStatus.State.CONNECTING, getString(R.string.status_connecting, targetLabel))
             val projectionInstance = createProjection(resultCode, resultData)
             projection = projectionInstance
@@ -265,6 +266,9 @@ class TransmitterService : Service() {
                         stream = newStream
                         frameSender = newSender
                         sender = newSender
+                        // Socket novo, header novo: o receptor so aceita a stream
+                        // se o cabecalho for o primeiro byte de cada conexao.
+                        headerSent = false
                         newSender.start()
                         startWriteWatchdog(session)
                         if (reconnectAttempt == 0) {
@@ -279,6 +283,7 @@ class TransmitterService : Service() {
                             )
                         }
                         connectedAt = System.currentTimeMillis()
+                        Log.i(TAG, "connected $host:$port (session $session)")
                     }
 
                     val activeStream = stream
@@ -300,6 +305,26 @@ class TransmitterService : Service() {
                         pipelineStartedAt = System.currentTimeMillis()
                         lastCodecConfig = null
                         bitrateScale = 1.0
+                        // O header precisa ser o primeiro byte do socket. Gravar aqui,
+                        // antes do FrameSender poder enfileirar qualquer quadro, garante
+                        // a ordem mesmo que o encoder nunca emita
+                        // INFO_OUTPUT_FORMAT_CHANGED (foi isso que deixou o receptor
+                        // preso em "Aguardando conexao"). Profile/level vao zerados:
+                        // o receptor le apenas width/height.
+                        if (!headerSent) {
+                            synchronized(activeStream) {
+                                StreamProtocol.writeStreamHeader(
+                                    activeStream,
+                                    handle.width,
+                                    handle.height,
+                                    0,
+                                    0
+                                )
+                            }
+                            headerSent = true
+                            activeSender.markHeaderSent()
+                            Log.i(TAG, "header written ${handle.width}x${handle.height}")
+                        }
                         encodeLoop(activeStream, activeSender, headerSent, session)
                         headerSent = true
                         releasePipeline()
@@ -579,6 +604,7 @@ class TransmitterService : Service() {
                         }
                         framesSent++
                         if (framesSent == 1L) {
+                            Log.i(TAG, "first frame sent (${data.size} bytes)")
                             publishStatus(StreamStatus.State.STREAMING, getString(R.string.status_streaming))
                         }
                         val now = System.currentTimeMillis()

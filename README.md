@@ -95,15 +95,16 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 1. Abra o PanelShare e toque em **TRANSMITIR**.
 2. **Escolha a qualidade** no seletor:
-   - **Alta — até 4K**: melhor definição, captura em até 3840x2160 com taxa de bits alta (recomendado para telão via Ethernet).
-   - **Média — até 1080p**: equilíbrio entre qualidade e rede (bom para Wi-Fi).
-   - **Baixa — até 720p**: menor consumo de banda.
-3. **Receptores disponíveis na rede**: os painéis que já estão na tela RECEBER aparecem automaticamente na lista (ex.: `192.168.0.87:5555 — SM-T870`). Toque em um deles para preencher o endereço. Se a lista estiver vazia (rede com isolamento de clientes), digite o endereço manualmente no formato `IP` ou `IP:porta`.
-4. **Últimos destinos**: os endereços usados anteriormente ficam salvos no aparelho (até 6) e aparecem abaixo do campo de endereço — toque em um para reconectar sem digitar nada. Isso é o caminho rápido quando os painéis estão em sub-redes diferentes (o broadcast não atravessa roteador/VLAN).
-5. Toque em **CONECTAR**.
+   - **Alta — 4K**: melhor definição, captura em até 3840x2160 com taxa de bits alta (recomendado para telão via Ethernet).
+   - **Média — 1080p**: equilíbrio entre qualidade e rede (bom para Wi-Fi).
+   - **Baixa — 720p**: menor consumo de banda.
+3. **Receptores disponíveis**: os painéis que já estão na tela RECEBER aparecem automaticamente na lista (ex.: `192.168.0.87:5555 — SM-T870`). **Toque em um deles para conectar na hora** — o endereço é preenchido e a conexão começa imediatamente. Se a lista estiver vazia (rede com isolamento de clientes), digite o endereço manualmente no formato `IP` ou `IP:porta`.
+4. **Últimos destinos**: os endereços usados anteriormente ficam salvos no aparelho (até 6) e aparecem abaixo do campo de endereço — **toque em um para reconectar** sem digitar nada. Isso é o caminho rápido quando os painéis estão em sub-redes diferentes (o broadcast não atravessa roteador/VLAN).
+5. **CONECTAR** é o caminho para o endereço digitado à mão; nos itens 3 e 4 o toque na linha já o aciona sozinho.
 6. Na primeira conexão o Android exibe a permissão de captura de tela: aceite para autorizar o espelhamento.
 7. O status acompanha a evolução: `Conectando…` → `Socket TCP conectado` → `Transmitindo imagem H.264`. Em caso de falha, o motivo real aparece no status e na notificação (ex.: `Erro: Não foi possível conectar em 192.168.0.87:5556 (Connection refused)`).
-8. Toque em **ENCERRAR** (ou no botão **ENCERRAR** da notificação) para parar a captura — em ambos os casos a notificação é removida, o serviço para e a projeção é liberada. O botão **VOLTAR** também encerra a transmissão em andamento.
+8. Assim que a imagem começa a circular, **o app se minimiza sozinho** para que você veja a TV. Reabra o PanelShare pelo ícone ou pela notificação para retomar o controle.
+9. O botão **ENCERRAR** só aparece enquanto há uma transmissão ativa (ou use o **ENCERRAR** da notificação). Em ambos os casos a notificação é removida, o serviço para e a projeção é liberada. O botão **VOLTAR** também encerra a transmissão em andamento.
 
 O **controle de toque permanece somente no painel transmissor**. O receptor é exclusivamente de visualização.
 
@@ -173,7 +174,7 @@ Depois disso trafegam **quadros** de 16 bytes de cabeçalho + payload:
 
 1. `startForeground()` é chamado **antes** de `MediaProjectionManager.getMediaProjection()` (exigência do Android 14).
 2. `MediaProjection` + `VirtualDisplay` (com `VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR`) alimentam a `Surface` de entrada do `MediaCodec` (H.264, `COLOR_FormatSurface`).
-3. A saída codificada é extraída com `dequeueOutputBuffer` e enviada ao `Socket` TCP.
+3. A saída codificada é extraída com `dequeueOutputBuffer` e enviada ao `Socket` TCP. O **cabeçalho do stream** é gravado assim que o encoder é criado — antes de qualquer quadro sair — e regravado **a cada nova conexão**, para que ele seja sempre o primeiro byte do socket (o receptor só começa a decodificar depois de lê-lo).
 4. Resolução alvo conforme o preset de qualidade (`StreamQuality`):
 
    | Preset | Teto de captura | Bits/pixel | Bitrate máximo |
@@ -195,7 +196,7 @@ Depois disso trafegam **quadros** de 16 bytes de cabeçalho + payload:
 
 1. Enquanto a tela RECEBER está aberta, o receptor envia a cada 2 segundos um datagrama `PSH1;<portaTCP>;<modelo>` para `255.255.255.255:5560` e para o broadcast de cada interface de rede (ex.: `172.168.0.255:5560`).
 2. O transmissor escuta na mesma porta UDP e mantém uma tabela de pares (`IP → porta, modelo, última aparição`), removendo quem não anuncia há mais de 8 segundos.
-3. A lista é exibida no painel transmissor; tocar em uma linha preenche o campo `IP:porta`.
+3. A lista é exibida no painel transmissor; tocar em uma linha preenche o campo `IP:porta` e **conecta imediatamente**.
 4. O modelo exibido é `Build.MODEL` (ex.: `SM-T870`), sem identificadores de hardware.
 5. Se a porta UDP 5560 estiver ocupada ou a rede isolar clientes (AP com *client isolation*), a descoberta fica indisponível — a entrada manual de endereço continua funcionando normalmente.
 
@@ -203,12 +204,14 @@ Depois disso trafegam **quadros** de 16 bytes de cabeçalho + payload:
 
 `ReceiverActivity` abre um `ServerSocket` na porta **5555** em `0.0.0.0` (se a porta estiver em uso — típico do ADB — ele sobe para a próxima porta livre e informa a porta efetiva na tela):
 
-1. O `accept()` roda **numa thread própria**: cada conexão é atendida em sua própria thread (`PanelShare-Client`), então uma conexão morta nunca impede o servidor de aceitar a próxima — ao chegar uma nova, a anterior é fechada e substituída na hora.
-2. A leitura usa `soTimeout` de 20 s: sem nenhum byte nesse intervalo (heartbeat vem a cada 8 s), a conexão é considerada morta, o status volta para "Transmissor desconectado" e o servidor fica livre para uma nova conexão. Um watchdog adicional avisa "Sem sinal do transmissor" aos 12 s de silêncio, antes do corte.
-3. Ao receber a configuração do codec, cria o `MediaCodec` decoder e configura `csd-0`/`csd-1`.
-4. Os quadros são decodificados e renderizados diretamente na `SurfaceView` (`releaseOutputBuffer(index, true)`).
-5. Fila limitada (120 quadros): se a rede ficar lenta, quadros antigos são descartados em vez de acumular memória.
-6. Ao receber nova resolução, o decoder é recriado com as novas dimensões.
+1. O `accept()` roda **numa thread própria**: cada conexão é atendida em sua própria thread (`PanelShare-Client`), então uma conexão morta nunca impede o servidor de aceitar a próxima — ao chegar uma nova, a anterior é fechada e substituída na hora. Se uma exceção derrubar o `ServerSocket`, ele é **religado automaticamente** após 1 s: o receptor nunca fica mudo.
+2. Logo após aceitar, o status passa a `Conectando ao transmissor…` e o decoder é sinalizado para **descartar o estado da sessão anterior** (decoder, `csd-0`/`csd-1` e parâmetros aplicados). Sem isso, os quadros da nova sessão eram comparados contra o estado antigo e descartados como corrompidos.
+3. A leitura usa `soTimeout` de 20 s: sem nenhum byte nesse intervalo (heartbeat vem a cada 8 s), a conexão é considerada morta, o status volta para "Transmissor desconectado" e o servidor fica livre para uma nova conexão. Um watchdog adicional avisa "Sem sinal do transmissor" aos 12 s de silêncio, antes do corte.
+4. O primeiro pacote lido é o **cabeçalho do stream** (resolução); sem ele válido, a conexão é recusada com `Fluxo recebido inválido`.
+5. Ao receber a configuração do codec, cria o `MediaCodec` decoder e configura `csd-0`/`csd-1`.
+6. Os quadros são decodificados e renderizados diretamente na `SurfaceView` (`releaseOutputBuffer(index, true)`).
+7. Fila limitada (120 quadros): se a rede ficar lenta, quadros antigos são descartados em vez de acumular memória.
+8. Ao receber nova resolução, o decoder é recriado com as novas dimensões.
 
 ---
 
@@ -282,6 +285,14 @@ adb shell stop adbd && adb shell start adbd
 - a porta **5555/TCP** (ou a porta exibida) não está bloqueada por firewall;
 - o painel receptor está com o app aberto na tela **RECEBER** (o `ServerSocket` só existe com a atividade em execução);
 - no painel transmissor o endereço digitado é o do **receptor**, não o do próprio painel.
+
+**Transmissor em `Transmitindo imagem H.264`, receptor parado em `Aguardando conexão`** — o cabeçalho do stream não chegou ao receptor. Rode os logs nos dois lados ao mesmo tempo:
+
+```bash
+adb logcat -s PanelShareTx PanelShareRx
+```
+
+Sequência esperada no transmissor: `session … start` → `connected IP:porta` → `header written WxH` → `first frame sent`. No receptor: `listening on port 5555` → `accepted IP:porta` → `header WxH` → `decoder configured WxH`. Qualquer lacuna nessa cadeia aponta o lado exato da falha.
 
 **Imagem verde, congelada ou sem vídeo no receptor** — normalmente indica SPS/PPS não recebidos. Confirme que a permissão de captura foi concedida e que a notificação do foreground service aparece no transmissor.
 

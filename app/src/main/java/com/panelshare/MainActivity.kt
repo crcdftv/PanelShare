@@ -39,6 +39,8 @@ class MainActivity : Activity() {
     private var pendingLabel = ""
     private var serviceRunning = false
     private var selectedQuality = StreamQuality.HIGH
+    private var castMinimized = false
+    private lateinit var btnStop: Button
 
     private var updateBusy = false
     private var updateDialogShowing = false
@@ -73,7 +75,9 @@ class MainActivity : Activity() {
             startActivity(Intent(this, ReceiverActivity::class.java))
         }
         findViewById<Button>(R.id.btnConnect).setOnClickListener { onConnectClicked() }
-        findViewById<Button>(R.id.btnStop).setOnClickListener { onStopClicked() }
+        btnStop = findViewById(R.id.btnStop)
+        btnStop.setOnClickListener { onStopClicked() }
+        btnStop.visibility = View.GONE
         findViewById<Button>(R.id.btnBack).setOnClickListener { onBackClicked() }
         findViewById<TextView>(R.id.btnCheckUpdate).setOnClickListener { checkForUpdates(force = true) }
 
@@ -193,23 +197,36 @@ class MainActivity : Activity() {
             putExtra(TransmitterService.EXTRA_QUALITY, selectedQuality.ordinal)
         }
         serviceRunning = true
+        castMinimized = false
         try {
             startForegroundService(intent)
+            setStopVisible(true)
             setStatus(getString(R.string.status_connecting, pendingLabel))
         } catch (e: Exception) {
             serviceRunning = false
+            setStopVisible(false)
             setStatus(getString(R.string.status_permission_error, e.ignoreIo()))
         }
     }
 
     private fun stopTransmitterService() {
         serviceRunning = false
+        // O consentimento de captura vale para um Intent so: zerar aqui evita
+        // reaproveitar um MediaProjection ja revogado no proximo CONECTAR.
+        projectionResultData = null
+        castMinimized = false
+        setStopVisible(false)
         try {
             stopService(Intent(this, TransmitterService::class.java))
         } catch (e: Exception) {
             Log.w(TAG, "Falha ao parar servico: ${e.ignoreIo()}")
         }
         StreamStatus.reset()
+    }
+
+    /** ENCERRAR so faz sentido com uma transmissao em andamento. */
+    private fun setStopVisible(visible: Boolean) {
+        btnStop.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     private fun renderStatus(state: StreamStatus.State, message: String) {
@@ -226,6 +243,14 @@ class MainActivity : Activity() {
         }
         if (state == StreamStatus.State.ERROR || state == StreamStatus.State.STOPPED) {
             projectionResultData = null
+            setStopVisible(false)
+        }
+        // Assim que a imagem comeca a circular, o painel sai de cima: quem esta
+        // transmitindo quer ver a TV, nao o proprio app. Volta so quando o
+        // usuario reabrir o painel (castMinimized zerado em startTransmitterService).
+        if (state == StreamStatus.State.STREAMING && !castMinimized) {
+            castMinimized = true
+            moveTaskToBack(true)
         }
         setStatus(text)
     }
@@ -287,6 +312,7 @@ class MainActivity : Activity() {
                 ipEdit.setText(target)
                 ipEdit.setSelection(target.length)
                 setStatus(getString(R.string.peer_selected, peer.address, peer.port))
+                onConnectClicked()
             }
             peerContainer.addView(row)
         }
@@ -346,6 +372,7 @@ class MainActivity : Activity() {
                 ipEdit.setText(target)
                 ipEdit.setSelection(target.length)
                 setStatus(getString(R.string.peer_selected_target, target))
+                onConnectClicked()
             }
             recentContainer.addView(row)
         }
