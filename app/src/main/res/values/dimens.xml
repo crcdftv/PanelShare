@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Escala de espacamento (dp) -->
+    <dimen name="space_1">4dp</dimen>
+    <dimen name="space_2">8dp</dimen>
+    <dimen name="space_3">12dp</dimen>
+    <dimen name="space_4">16dp</dimen>
+    <dimen name="space_5">24dp</dimen>
+    <dimen name="space_6">32dp</dimen>
+    <dimen name="space_7">48dp</dimen>
+
+    <!-- Raios (dp) -->
+    <dimen name="radius_button">14dp</dimen>
+    <dimen name="radius_input">12dp</dimen>
+    <dimen name="radius_pill">999dp</dimen>
+
+    <!-- Controles -->
+    <dimen name="control_height">64dp</dimen>
+</resources>

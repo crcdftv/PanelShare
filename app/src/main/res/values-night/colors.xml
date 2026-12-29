@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Papéis do redesign — tema escuro.
+         Cores ausentes daqui (overlay_background, icon_background, accent_secondary)
+         caem em values/ e valem tambem neste modo. -->
+    <color name="background">#FF0E1418</color>
+    <color name="surface">#FF182229</color>
+    <color name="surface_pressed">#FF223038</color>
+    <color name="border">#FF2C3A44</color>
+    <color name="text_primary">#FFF2F6F8</color>
+    <color name="text_secondary">#FFA9BAC8</color>
+    <color name="text_tertiary">#FF8496A3</color>
+    <color name="accent">#FF17A2E0</color>
+    <color name="on_accent">#FF06131B</color>
+    <color name="success">#FF2ECC9B</color>
+    <color name="danger">#FFFF6B6B</color>
+    <color name="ripple">#33FFFFFF</color>
+</resources>

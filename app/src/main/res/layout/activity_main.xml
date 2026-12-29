@@ -8,7 +8,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="32dp">
+        android:padding="@dimen/space_6">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -17,70 +17,90 @@
             android:gravity="center"
             android:orientation="vertical">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/app_name"
-                android:textColor="@color/text_primary"
-                android:textSize="52sp"
-                android:textStyle="bold" />
+            <ImageView
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_launcher_foreground" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/space_4"
+                android:gravity="center"
+                android:text="@string/app_name"
+                android:textAppearance="@style/TextAppearance.PanelShare.Display"
+                android:textColor="@color/text_primary" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
                 android:gravity="center"
                 android:text="@string/home_subtitle"
-                android:textColor="@color/text_secondary"
-                android:textSize="18sp" />
+                android:textAppearance="@style/TextAppearance.PanelShare.Body"
+                android:textColor="@color/text_secondary" />
 
             <Button
                 android:id="@+id/btnTransmit"
-                android:layout_width="340dp"
-                android:layout_height="72dp"
-                android:layout_marginTop="56dp"
+                style="@style/Widget.PanelShare.Button"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/control_height"
+                android:layout_marginTop="@dimen/space_7"
+                android:background="@drawable/bg_button_primary"
+                android:drawableStart="@drawable/ic_transmit"
+                android:drawablePadding="@dimen/space_3"
                 android:text="@string/btn_transmit"
-                android:textColor="@color/background"
-                android:textSize="22sp"
-                android:textStyle="bold"
-                android:backgroundTint="@color/accent" />
+                android:textColor="@color/on_accent" />
 
             <Button
                 android:id="@+id/btnReceive"
-                android:layout_width="340dp"
-                android:layout_height="72dp"
-                android:layout_marginTop="20dp"
+                style="@style/Widget.PanelShare.Button"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/control_height"
+                android:layout_marginTop="@dimen/space_4"
+                android:background="@drawable/bg_button_secondary"
+                android:drawableStart="@drawable/ic_receive"
+                android:drawablePadding="@dimen/space_3"
                 android:text="@string/btn_receive"
-                android:textColor="@color/background"
-                android:textSize="22sp"
-                android:textStyle="bold"
-                android:backgroundTint="@color/accent_secondary" />
+                android:textColor="@color/text_primary" />
 
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
+            android:layout_marginTop="@dimen/space_6"
+            android:gravity="center_horizontal"
             android:orientation="vertical">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/border" />
 
             <TextView
                 android:id="@+id/btnCheckUpdate"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:padding="8dp"
+                android:layout_marginTop="@dimen/space_3"
+                android:background="?android:attr/selectableItemBackground"
+                android:paddingStart="@dimen/space_4"
+                android:paddingTop="@dimen/space_2"
+                android:paddingEnd="@dimen/space_4"
+                android:paddingBottom="@dimen/space_2"
                 android:text="@string/update_check_now"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+                android:textAppearance="@style/TextAppearance.PanelShare.Caption"
+                android:textColor="@color/text_tertiary" />
 
             <TextView
                 android:id="@+id/updateStatusText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="@dimen/space_1"
                 android:gravity="center"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp"
+                android:textAppearance="@style/TextAppearance.PanelShare.Caption"
+                android:textColor="@color/text_tertiary"
                 android:visibility="gone" />
 
         </LinearLayout>

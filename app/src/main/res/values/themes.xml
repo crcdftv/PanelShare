@@ -1,19 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="Theme.PanelShare" parent="@android:style/Theme.Material.NoActionBar">
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Tema base — variante CLARA (o sistema cai aqui em qualquer modo que nao seja noite).
+         values-night/themes.xml declara a mesma style com parent escuro. -->
+    <style name="Theme.PanelShare" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:colorBackground">@color/background</item>
         <item name="android:windowBackground">@color/background</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
         <item name="android:textColorSecondary">@color/text_secondary</item>
-        <item name="android:statusBarColor">@android:color/black</item>
-        <item name="android:navigationBarColor">@android:color/black</item>
         <item name="android:colorAccent">@color/accent</item>
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:navigationBarColor">@color/background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
     </style>
 
     <style name="Theme.PanelShare.Receiver" parent="Theme.PanelShare">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowContentOverlay">@null</item>
+    </style>
+
+    <!-- Botao padrao do redesign: sem caixa alta, sem elevacao/animator.
+         O background (ripple) e definido em cada uso. -->
+    <style name="Widget.PanelShare.Button" parent="@android:style/Widget.Material.Button">
+        <item name="android:textAppearance">@style/TextAppearance.PanelShare.Title</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
     </style>
 </resources>

@@ -51,10 +51,10 @@ export JAVA_HOME=/caminho/para/jdk-17
 A versão é parametrizada (usada pelo CI):
 
 ```bash
-./gradlew assembleRelease -PversionName=1.2.0 -PversionCode=10200
+./gradlew assembleRelease -PversionName=1.3.0 -PversionCode=10300
 ```
 
-Sem as propriedades, valem os padrões de `app/build.gradle` (`1.2.1` / `10201`).
+Sem as propriedades, valem os padrões de `app/build.gradle` (`1.3.0` / `10300`).
 `versionCode` segue o padrão `major*10000 + minor*100 + patch`, sempre crescente.
 
 Se o `gradle-wrapper.jar` não estiver presente, gere o wrapper com o Gradle instalado na máquina:
@@ -228,8 +228,8 @@ O projeto publica sozinho. Um *push* de tag `vX.Y.Z` dispara o workflow
 Para publicar:
 
 ```bash
-git tag v1.2.0
-git push origin v1.2.0
+git tag v1.3.0
+git push origin v1.3.0
 ```
 
 No painel, o app consulta `GET /releases/latest` ao abrir (no máximo uma vez a
